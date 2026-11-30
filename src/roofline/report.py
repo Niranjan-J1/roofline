@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import textwrap
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from roofline.env import SCOPE_NOTE, Hardware, Slurm
 from roofline.insights import UNAVAILABLE, Analysis, Item, safe_text
 from roofline.memory import ASSUMPTIONS, GB, Scenario
 from roofline.params import ParamCounts
+from roofline.verdict import LIKELY, NO, TIGHT, Fit
 
 WIDTH = 88
 SHORT_WIDTH = 80
@@ -343,7 +345,6 @@ def render_hardware(h: Hardware, full: bool) -> str:
             lines.append(row("Slurm", "no job detected"))
         lines.append(row("RAM", f"source: {h.ram_source or 'not detected'}"))
         lines.append(_wrap(SCOPE_NOTE, "  ", "  ", SHORT_WIDTH))
-    lines.append("Fit verdicts are not available yet.")
     return "\n".join(lines)
 
 
@@ -352,3 +353,31 @@ def render_verify(lines: tuple[str, ...]) -> str:
         ["HuggingFace check (--verify)"]
         + [_wrap(line, "  ", "  ", SHORT_WIDTH) for line in lines]
     )
+
+
+_VERDICTS = {
+    LIKELY: ("\u2713", "[ok]", "Likely fits"),
+    TIGHT: ("!", "[!]", "Tight"),
+    NO: ("\u2717", "[x]", "Doesn't fit"),
+}
+
+
+def _can_print(text: str) -> bool:
+    try:
+        text.encode(getattr(sys.stdout, "encoding", None) or "ascii")
+    except (UnicodeEncodeError, LookupError):
+        return False
+    return True
+
+
+def render_fit(fit: Fit) -> str:
+    # Some Windows consoles and pipes cannot print the check and cross marks.
+    unicode_ok = _can_print("\u2713\u2717")
+    lines = ["Fit (one GPU, estimates)"]
+    for v in fit.verdicts:
+        symbol, plain, word = _VERDICTS[v.status]
+        mark = symbol if unicode_ok else plain
+        lines.append(f"  {mark} {word:<13}{v.label}")
+        lines.append(_wrap(v.reason, " " * 6, " " * 6, SHORT_WIDTH))
+    lines += [_wrap(n, "  ", "  ", SHORT_WIDTH) for n in fit.notes]
+    return "\n".join(lines)

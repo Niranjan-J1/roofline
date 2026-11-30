@@ -15,7 +15,7 @@ is read or downloaded, never weights.
 | `roofline <model> --full`  | all details                                                   |
 | `roofline <model> --memory`| + memory totals (`--batch`/`--seq`/`--lora-rank` imply it)    |
 | `roofline <model> --verify`| + comparison with HuggingFace's parameter count (online)      |
-| `roofline <model> --fit`   | + memory and detected hardware (fit verdicts not built yet)   |
+| `roofline <model> --fit`   | + memory, detected hardware and one-GPU fit verdicts          |
 
 **Keep the default short** (about 15 lines for a typical model). It shows key facts,
 every warning, assumptions that affect the numbers, and "worth checking" items only when
@@ -115,6 +115,14 @@ roofline estimates, not guarantees.
 
 ## Verdict (optional, under --fit)
 
+**Built now: one GPU only.** Doesn't fit: estimate > GPU memory. Tight: > 80% (a
+practical, untested cutoff). Likely fits: ≤ 80%. Full training is never better than
+Tight, nor is anything with uncounted parts (multimodal, encoder-decoder). No verdict for
+uncountable or already quantized models, or with no GPU / unknown count or memory. With
+several GPUs, judge one and say so; never add their memory together.
+
+**Later (not built):** device counts and sharding advice, as described below.
+
 For each of {inference, LoRA, full training}: does it fit on the detected hardware?
 If not, how many devices would it need, and what sharding strategy (e.g. FSDP / ZeRO-3
 across available GPUs)? Print a clear ✓/✗ per scenario with one line of reasoning.
@@ -132,7 +140,7 @@ across available GPUs)? Print a clear ✓/✗ per scenario with one line of reas
 - `--memory`     add memory estimates
 - `--full`       show all details
 - `--verify`     compare the total with HuggingFace's count
-- `--fit`        add memory, hardware detection and (later) fit verdicts
+- `--fit`        add memory, hardware detection and fit verdicts
 - (defaults should let it run with just a model name)
 
 ## How to work in this repo

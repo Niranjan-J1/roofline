@@ -15,12 +15,14 @@ from roofline.params import count_params
 from roofline.report import (
     WITHHELD_MEMORY,
     render_analysis,
+    render_fit,
     render_hardware,
     render_memory,
     render_short,
     render_short_memory,
     render_verify,
 )
+from roofline.verdict import judge
 from roofline.verify import verify_count
 
 DEFAULT_BATCH, DEFAULT_SEQ, DEFAULT_LORA_RANK = 1, 4096, 16
@@ -95,7 +97,7 @@ def build_parser() -> argparse.ArgumentParser:
     hw.add_argument(
         "--fit",
         action="store_true",
-        help="show memory estimates and this machine's hardware (no verdicts yet)",
+        help="show memory, hardware and whether each use fits on one GPU",
     )
     hw.add_argument(
         "--gpus",
@@ -153,12 +155,14 @@ def main(argv: list[str] | None = None) -> int:
         print(render_analysis(args.model, source, path, cfg, counts, analysis))
     else:
         print(render_short(args.model, source, cfg, counts, analysis))
+    scenarios = None
     if show_memory and counts is None:
         print(f"\n{WITHHELD_MEMORY}")
     elif show_memory:
+        scenarios = memory_scenarios(cfg, batch, seq, rank)
         render = render_memory if args.full else render_short_memory
         print()
-        print(render(memory_scenarios(cfg, batch, seq, rank), batch, seq, rank))
+        print(render(scenarios, batch, seq, rank))
     if args.verify:
         print()
         print(render_verify(verify_count(args.model, source, raw, cfg, counts)))
@@ -166,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
         hardware = detect_hardware(args.gpus, args.vram, args.ram)
         print()
         print(render_hardware(hardware, args.full))
+        print()
+        print(render_fit(judge(raw, cfg, scenarios, hardware)))
     if not args.full:
         more = "--full" if show_memory else "--full   Memory: --memory"
         print(f"\nEstimates from config.json. More: {more}")

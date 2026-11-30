@@ -297,4 +297,3 @@ def test_full_view_lists_gpus_and_sanitizes_text(monkeypatch):
     assert "GPU 0" not in short and "GPU 0" in full
     assert "not confirmed visible" in full and "SLURM_JOB_ID=42" in full
     assert "\x1b" not in short + full
-    assert "Fit verdicts are not available yet." in short

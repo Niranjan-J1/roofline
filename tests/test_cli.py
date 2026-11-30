@@ -115,7 +115,7 @@ def test_hardware_flags_add_memory_and_hardware(tmp_path, capsys, monkeypatch, f
     monkeypatch.setattr(env, "probe_gpus", lambda: env.Probe("unavailable", "test"))
     out = run_main(tmp_path, capsys, *flags).out
     assert "Memory (batch=" in out and "Hardware (this machine)" in out
-    assert "Fit verdicts are not available yet." in out
+    assert "Fit (one GPU" in out
 
 
 @pytest.mark.parametrize("flags", [[], ["--full"], ["--memory"]])

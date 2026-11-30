@@ -53,7 +53,7 @@ The model can be a HuggingFace repo name, a local model folder or a path to a
 | `roofline <model> --full` | Every detail, including all other config settings |
 | `roofline <model> --memory` | Adds memory totals for inference, LoRA and full training |
 | `roofline <model> --memory --full` | Adds the memory breakdown and assumptions |
-| `roofline <model> --fit` | Adds memory totals and the hardware on this machine |
+| `roofline <model> --fit` | Adds memory totals, this machine's hardware and fit verdicts |
 | `roofline <model> --verify` | Compares the total with HuggingFace's count (online) |
 
 ### Workload settings
@@ -65,8 +65,28 @@ Passing any of them turns on `--memory`.
 
 `--gpus N` (total across all nodes), `--vram GB` (per GPU) and `--ram GB` (per node)
 replace detected values and turn on `--fit`. Use them to describe hardware you don't
-have. **`--fit` does not yet say whether a model fits.** It reports memory needs and
-hardware side by side.
+have. For example, this checks a 24 GB GPU from any computer:
+
+```bash
+roofline Qwen/Qwen2.5-7B --gpus 1 --vram 24
+```
+
+### Fit verdicts
+
+Each use is compared with the memory of **one GPU**:
+
+| Verdict | Rule |
+|---|---|
+| Doesn't fit | The estimate is larger than the GPU's memory |
+| Tight | It uses more than 80% of that memory |
+| Likely fits | It uses 80% or less |
+
+Full training is never rated better than Tight. The 80% cutoff is a practical choice
+that has not been tested on real hardware. With several GPUs, only one is checked;
+`roofline` does not yet advise on splitting a model. There is no verdict without a GPU,
+with unknown GPU memory, or for models that are already quantized or can't be counted.
+
+See [DEMO.md](DEMO.md) for a short walkthrough.
 
 ## How the numbers are worked out
 
@@ -154,4 +174,9 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Tests run offline.
+Tests run offline. To add or rebuild model reference data, see
+[`scripts/README.md`](scripts/README.md).
+
+## License
+
+[MIT](LICENSE)
