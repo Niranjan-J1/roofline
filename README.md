@@ -1,14 +1,22 @@
 # roofline
 
-A quick check of a HuggingFace model before you spend time or hardware on it: what the
-model is, what to watch for when testing or post-training it, and roughly how much
-memory it needs.
+Size up a HuggingFace model by name, without opening its repo or downloading its
+weights: what the model is, what to watch for when testing or post-training it, and
+roughly how much memory it needs.
 
-Only `config.json` is read. Model weights are never downloaded or loaded.
+Only `config.json` is read (a few kilobytes). Model weights are never downloaded or
+loaded. It is an early prototype built for decoder-only language models.
 
 ## Install
 
-Needs Python 3.10 or newer.
+Needs Python 3.10 or newer and Git.
+
+```bash
+pip install git+https://github.com/Niranjan-J1/roofline.git
+roofline Qwen/Qwen2.5-7B
+```
+
+To work on the code instead:
 
 ```bash
 git clone https://github.com/Niranjan-J1/roofline.git
@@ -18,7 +26,8 @@ source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps
 pip install -e .
 ```
 
-For NVIDIA GPU detection through the NVIDIA Python library, use `pip install -e ".[gpu]"`.
+For NVIDIA GPU detection through the NVIDIA Python library, add the `gpu` extra:
+`pip install -e ".[gpu]"` from a clone.
 Without it, `nvidia-smi` is used if it is available.
 
 ## Use
@@ -184,4 +193,6 @@ Tests run offline. To add or rebuild model reference data, see
 
 ## License
 
-[MIT](LICENSE)
+roofline's code is under the [MIT license](LICENSE). The model configs copied into
+`tests/fixtures` are not: they keep their own licenses, listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

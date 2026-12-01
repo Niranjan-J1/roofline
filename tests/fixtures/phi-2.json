@@ -1,5 +1,6 @@
 {
   "repo": "microsoft/phi-2",
+  "notice": "'config' is copied from https://huggingface.co/microsoft/phi-2 and reformatted (changed by roofline: wrapped with a reference count). It is not covered by roofline's MIT license; see THIRD_PARTY_NOTICES.md.",
   "reference_params": 2779683840,
   "reference_source": "weight-file headers (tensor names and shapes)",
   "adjustments": [],

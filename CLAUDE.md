@@ -73,7 +73,8 @@ and show both totals, saying which one memory uses.
 **Adding a family** requires a fixture in `tests/fixtures` proving the layout: public
 `config.json` plus a reference count from weight-file headers, with adjustments listed.
 Totals must be within 0.1%. Families without one are labeled "NOT CHECKED" beside the
-count and get no fit verdict.
+count and get no fit verdict. Copied configs need their license and notice recorded in
+`THIRD_PARTY_NOTICES.md`; refused layouts are tested with hand-written configs.
 
 `--verify` compares with HuggingFace's count. That count can include buffers, packed or
 quantized data, or a second copy of tied weights, so it never replaces our figure.

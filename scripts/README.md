@@ -24,7 +24,8 @@ file; don't commit it.
 3. If it isn't, work out why before changing a formula. Don't loosen the tolerance.
 4. Add the `model_type` to the checked families in `src/roofline/config.py`.
 
-`tests/fixtures/unsupported` holds configs for layouts roofline refuses to count.
-Those contain only a repo name and its config.
-
-The configs belong to their model repos. Check a repo's license before adding one.
+The configs belong to their model repos and are not covered by roofline's MIT
+license. Before adding one, check that the repo's license allows copying it, then add
+the repo, its license and any required notice to `THIRD_PARTY_NOTICES.md` (with the
+license text in `licenses/` if it isn't there yet). Tests for refused layouts use
+hand-written configs instead.

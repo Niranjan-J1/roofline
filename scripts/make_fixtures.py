@@ -47,6 +47,11 @@ def main(headers_path: str, out_dir: str, repos: list[str]) -> None:
         total, notes = reference_count(headers[repo], tied)
         data = {
             "repo": repo,
+            "notice": (
+                f"'config' is copied from https://huggingface.co/{repo} and reformatted "
+                "(changed by roofline: wrapped with a reference count). It is not "
+                "covered by roofline's MIT license; see THIRD_PARTY_NOTICES.md."
+            ),
             "reference_params": total,
             "reference_source": "weight-file headers (tensor names and shapes)",
             "adjustments": notes,

@@ -1,5 +1,6 @@
 {
   "repo": "Qwen/Qwen1.5-MoE-A2.7B",
+  "notice": "'config' is copied from https://huggingface.co/Qwen/Qwen1.5-MoE-A2.7B and reformatted (changed by roofline: wrapped with a reference count). It is not covered by roofline's MIT license; see THIRD_PARTY_NOTICES.md.",
   "reference_params": 14315784192,
   "reference_source": "weight-file headers (tensor names and shapes)",
   "adjustments": [],

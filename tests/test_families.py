@@ -131,7 +131,21 @@ def test_unstated_tie_shows_both_totals(tmp_path, capsys, flags):
 
 # --- unsupported layouts -----------------------------------------------------
 
-DEEPSEEK = config("unsupported/deepseek-v3")
+# Written by hand: the keys that mark DeepSeek-style compressed attention and experts.
+DEEPSEEK = {
+    "model_type": "deepseek_v3",
+    "num_hidden_layers": 4,
+    "hidden_size": 256,
+    "intermediate_size": 512,
+    "num_attention_heads": 8,
+    "num_key_value_heads": 8,
+    "vocab_size": 1000,
+    "kv_lora_rank": 64,
+    "q_lora_rank": 96,
+    "n_routed_experts": 16,
+    "num_experts_per_tok": 2,
+    "moe_intermediate_size": 128,
+}
 UNKNOWN_MOE = {**LLAMA_70B, "model_type": "newthing_moe", "num_experts": 8}
 
 
