@@ -84,7 +84,8 @@ Each use is compared with the memory of **one GPU**:
 Full training is never rated better than Tight. The 80% cutoff is a practical choice
 that has not been tested on real hardware. With several GPUs, only one is checked;
 `roofline` does not yet advise on splitting a model. There is no verdict without a GPU,
-with unknown GPU memory, or for models that are already quantized or can't be counted.
+with unknown GPU memory, or for models that are already quantized, can't be counted or
+have a model type that hasn't been checked.
 
 See [DEMO.md](DEMO.md) for a short walkthrough.
 
@@ -138,11 +139,15 @@ parameters, or packed weights) are recorded in [`tests/fixtures`](tests/fixtures
 | Mixture of experts | Mixtral-8x7B, OLMoE-1B-7B, Qwen1.5-MoE-A2.7B, Qwen3-30B-A3B, gpt-oss-20b |
 
 Passing on one model does not guarantee every model in its family. A model type that
-hasn't been checked gets standard formulas, and the output says so.
+hasn't been checked gets standard formulas, which **can be badly wrong**. Its count is
+marked `NOT CHECKED` and it gets no fit verdict.
 
-**Not supported:** models with compressed (latent) attention, such as DeepSeek-V3, and
-other mixture-of-experts layouts. `roofline` shows their basic facts and withholds
-parameter, weight, compute and memory figures.
+**Not supported:** BERT, T5, Mamba and Falcon (`model_type` `bert`, `t5`, `mamba`,
+`falcon`), models with compressed (latent) attention such as DeepSeek-V3, and other
+mixture-of-experts layouts. `roofline` withholds their parameter, weight, compute and
+memory figures. If a config also lacks a setting `roofline` needs, it stops with an error
+that says the design is unsupported and names the setting. Related model types that
+aren't listed here are treated as unchecked.
 
 ### About `--verify`
 
@@ -158,8 +163,8 @@ make a reliable comparison, and never replaces `roofline`'s figure.
   certain, and assumes no gradient checkpointing.
 - The activation formula uses `3F` for every model, including two-matrix ones.
 - Memory estimates for quantized models do not describe their quantized weights.
-- Some model families use other config names or structures and stop with an error
-  (Falcon is one).
+- It is built for decoder-only language models. Other designs may stop with an error or,
+  if unlisted, show an unchecked estimate that is wrong.
 - Multimodal models are only partly covered: non-text parts are not counted.
 - Tokenizer files are not read. A pad ID missing from `config.json` may still be set by
   the tokenizer.

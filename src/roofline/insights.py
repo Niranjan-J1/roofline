@@ -9,7 +9,12 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 
-from roofline.config import CHECKED_FAMILIES, ModelConfig, dimension_source
+from roofline.config import (
+    CHECKED_FAMILIES,
+    UNSUPPORTED_FAMILIES,
+    ModelConfig,
+    dimension_source,
+)
 from roofline.memory import kv_cache_bytes, lora_params
 from roofline.params import ParamCounts
 
@@ -40,6 +45,9 @@ _GPT2_ALIASES = {
 _EXPECTED_ACTIVATIONS = ("silu", "swish")
 
 STORAGE_BYTES = (("fp32", 4.0), ("bf16 / fp16", 2.0), ("int8", 1.0), ("4-bit", 0.5))
+
+# Below this, the KV cache is not worth raising in the short view.
+KV_WORTH_CHECKING = 1e9
 
 UNAVAILABLE = (
     "chat template and the tokenizer's special-token and padding settings",
@@ -84,6 +92,13 @@ def _positive(value: object) -> int | None:
 
 def _millions(n: float) -> str:
     return f"{n / 1e9:.2f}B" if n >= 1e9 else f"{n / 1e6:.2f}M"
+
+
+def format_bytes(n: float, digits: int = 2) -> str:
+    """GB, or MB below 1 GB so small models stay readable (1 MB = 1e6 bytes)."""
+    if n >= 1e9:
+        return f"{n / 1e9:,.{digits}f} GB"
+    return f"{n / 1e6:,.0f} MB"
 
 
 def _sliding_window(view: dict, layers: int) -> tuple[str, str] | None:
@@ -151,7 +166,10 @@ def _overview(view: dict, c: ModelConfig, counts: ParamCounts | None) -> list[It
     if counts is None:
         items.append(Item("Size", f"{shape} (parameter count withheld)"))
     else:
-        total = f"{_millions(counts.total)} parameters (formula estimate)"
+        basis = "formula estimate"
+        if c.family not in CHECKED_FAMILIES:
+            basis += ", NOT CHECKED for this model type"
+        total = f"{_millions(counts.total)} parameters ({basis})"
         items.append(Item("Size", f"{total}, {shape}"))
         if c.K == c.N:
             attention = f"multi-head, {c.N} heads of size {c.H}"
@@ -196,11 +214,15 @@ def _warnings(view: dict, raw: dict, c: ModelConfig) -> list[str]:
             "trust_remote_code, which runs code from the model repo. Review it first."
         )
     if view.get("quantization_config") or raw.get("quantization_config"):
-        out.append(
-            "The model is already quantized (see quantization_config). Any storage "
-            "or memory figures shown do not describe these weights, and finetuning "
-            "options depend on the method."
-        )
+        text = "The model is already quantized (see quantization_config). "
+        if c.unsupported:
+            text += "Finetuning options depend on the method."
+        else:
+            text += (
+                "Any storage or memory figures shown do not describe these weights, "
+                "and finetuning options depend on the method."
+            )
+        out.append(text)
     extra = [k for k in ("vision_config", "audio_config") if raw.get(k) or view.get(k)]
     if extra:
         out.append(
@@ -270,7 +292,7 @@ def _parameter_details(c: ModelConfig, counts: ParamCounts) -> list[Item]:
             )
         )
     storage = ", ".join(
-        f"{name} {counts.total * size / 1e9:,.2f} GB" for name, size in STORAGE_BYTES
+        f"{name} {format_bytes(counts.total * size)}" for name, size in STORAGE_BYTES
     )
     items.append(
         Item(
@@ -305,7 +327,7 @@ def _testing(view: dict, c: ModelConfig) -> list[Item]:
     text = f"The KV cache is about {per_token:,} bytes per token at bf16"
     if limit:
         text += (
-            f", or {per_token * limit / 1e9:,.2f} GB per sequence at the full "
+            f", or {format_bytes(per_token * limit)} per sequence at the full "
             f"{limit:,}-token position limit"
         )
     text += "."
@@ -319,10 +341,10 @@ def _testing(view: dict, c: ModelConfig) -> list[Item]:
         "well the model performs there."
     )
     short = None
-    if limit:
+    if limit and per_token * limit >= KV_WORTH_CHECKING:
         bound = "up to " if limited else ""
         short = (
-            f"KV cache at full context: {bound}{per_token * limit / 1e9:,.2f} GB "
+            f"KV cache at full context: {bound}{format_bytes(per_token * limit)} "
             "per sequence (bf16)."
         )
     if not c.unsupported:
@@ -445,7 +467,8 @@ def _post_training(
                 f"({100 * adapters / counts.total:.2f}% of the base model).",
             )
         )
-    if view.get("use_cache") is True:
+    # Unsupported families such as BERT are not text-generation models to advise on.
+    if view.get("use_cache") is True and c.family not in UNSUPPORTED_FAMILIES:
         items.append(
             Item(
                 "KV cache setting",

@@ -81,7 +81,9 @@ def verify_count(
         return ("HuggingFace has no parameter count for this repo.",)
     percent = 100 * (counts.total - theirs) / theirs
     quantized = bool(raw.get("quantization_config"))
+    tiny = counts.total != theirs and abs(percent) < 0.01
+    difference = "differs by <0.01%" if tiny else f"{percent:+.2f}%"
     return (
-        f"HuggingFace {theirs:,}; roofline {counts.total:,} ({percent:+.2f}%).",
+        f"HuggingFace {theirs:,}; roofline {counts.total:,} ({difference}).",
         compare(counts.total, theirs, dtypes, quantized, c),
     )

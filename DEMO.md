@@ -89,6 +89,8 @@ like to know which checks would help you."
 - GPU detection hasn't been tested on real NVIDIA or Slurm systems. That's why this demo
   describes the GPU by hand.
 - Tokenizer files aren't read yet.
+- It's built for decoder-only language models. Don't invite the audience to try just any
+  model: unchecked types can give wrong estimates, and are marked `NOT CHECKED`.
 
 ## Likely questions
 

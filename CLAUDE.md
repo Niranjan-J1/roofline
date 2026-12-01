@@ -65,13 +65,15 @@ and show both totals, saying which one memory uses.
   shared expert 3·D·F_shared + gate D. Qwen layers can be dense (`decoder_sparse_step`,
   `mlp_only_layers`). Show total and active parameters. Memory weights count all
   experts; activations use only active ones.
-- **Unsupported** (compressed/latent attention such as DeepSeek, and any other MoE
-  layout): show basic facts, and withhold parameter, weight, compute and memory figures.
+- **Unsupported** (`bert`, `t5`, `mamba`, `falcon`, compressed/latent attention such as
+  DeepSeek, and any other MoE layout): show basic facts, and withhold parameter, weight,
+  compute and memory figures.
   Never show totals known to be wrong.
 
 **Adding a family** requires a fixture in `tests/fixtures` proving the layout: public
 `config.json` plus a reference count from weight-file headers, with adjustments listed.
-Totals must be within 0.1%. Families without one are labeled "not checked".
+Totals must be within 0.1%. Families without one are labeled "NOT CHECKED" beside the
+count and get no fit verdict.
 
 `--verify` compares with HuggingFace's count. That count can include buffers, packed or
 quantized data, or a second copy of tied weights, so it never replaces our figure.
@@ -118,8 +120,8 @@ roofline estimates, not guarantees.
 **Built now: one GPU only.** Doesn't fit: estimate > GPU memory. Tight: > 80% (a
 practical, untested cutoff). Likely fits: ≤ 80%. Full training is never better than
 Tight, nor is anything with uncounted parts (multimodal, encoder-decoder). No verdict for
-uncountable or already quantized models, or with no GPU / unknown count or memory. With
-several GPUs, judge one and say so; never add their memory together.
+uncountable, unchecked or already quantized models, or with no GPU / unknown count or
+memory. With several GPUs, judge one and say so; never add their memory together.
 
 **Later (not built):** device counts and sharding advice, as described below.
 

@@ -7,7 +7,13 @@ import math
 import sys
 
 from roofline import __version__
-from roofline.config import ConfigError, find_config, parse_config, read_config
+from roofline.config import (
+    CHECKED_FAMILIES,
+    ConfigError,
+    find_config,
+    parse_config,
+    read_config,
+)
 from roofline.env import detect_hardware
 from roofline.insights import analyze
 from roofline.memory import memory_scenarios
@@ -163,6 +169,8 @@ def main(argv: list[str] | None = None) -> int:
         render = render_memory if args.full else render_short_memory
         print()
         print(render(scenarios, batch, seq, rank))
+        if cfg.family not in CHECKED_FAMILIES:
+            print("  NOT CHECKED: these rest on an unchecked parameter count.")
     if args.verify:
         print()
         print(render_verify(verify_count(args.model, source, raw, cfg, counts)))
@@ -173,7 +181,8 @@ def main(argv: list[str] | None = None) -> int:
         print()
         print(render_fit(judge(raw, cfg, scenarios, hardware)))
     if not args.full:
-        more = "--full" if show_memory else "--full   Memory: --memory"
+        offer_memory = counts is not None and not show_memory
+        more = "--full   Memory: --memory" if offer_memory else "--full"
         print(f"\nEstimates from config.json. More: {more}")
 
     if args.json:

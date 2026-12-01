@@ -49,7 +49,7 @@ def test_full_view_has_all_sections(tmp_path, capsys):
     out = run_main(tmp_path, capsys, "--full").out
     for heading in ("Overview", "Parameters", "For testing", "For post-training"):
         assert heading in out
-    assert "70.55e9" in out and "local file" in out
+    assert "70.55B" in out and "local file" in out
     assert "Memory estimates" not in out
 
 

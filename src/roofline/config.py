@@ -58,6 +58,14 @@ CHECKED_FAMILIES = (
     *MOE_LAYOUTS,
 )
 
+# Designs the formulas are known not to fit. No totals are ever shown for these.
+UNSUPPORTED_FAMILIES = {
+    "bert": "BERT is an encoder design that these formulas do not describe",
+    "t5": "T5 is an encoder-decoder design that these formulas do not describe",
+    "mamba": "Mamba is a state-space design that these formulas do not describe",
+    "falcon": "roofline does not implement Falcon's layouts",
+}
+
 # Any of these suggests a mixture-of-experts model.
 _MOE_SIGNALS = (
     "num_experts",
@@ -187,6 +195,8 @@ def dimension_source(raw: dict) -> dict:
 
 
 def _unsupported_reason(cfg: dict, family: str | None) -> str | None:
+    if family in UNSUPPORTED_FAMILIES:
+        return UNSUPPORTED_FAMILIES[family]
     if cfg.get("kv_lora_rank") or cfg.get("q_lora_rank"):
         return "This model uses compressed (latent) attention, as in DeepSeek"
     if family in MOE_LAYOUTS:
@@ -226,14 +236,31 @@ def _parse_moe(cfg: dict, family: str, layers: int, notes: list[str]) -> MoE:
     return MoE(experts, active, width, shared, sparse)
 
 
+def _family(raw: dict) -> str | None:
+    family = dimension_source(raw).get("model_type") or raw.get("model_type")
+    return family if isinstance(family, str) else None
+
+
 def parse_config(raw: dict) -> ModelConfig:
     """Map a raw config dict to the symbols used by the parameter formulas."""
+    try:
+        return _parse(raw, _family(raw))
+    except ConfigError as e:
+        family = _family(raw)
+        if family not in UNSUPPORTED_FAMILIES:
+            raise
+        # Say the design is unsupported first, and still name the problem.
+        raise ConfigError(
+            f"model type '{family}' is not supported: {UNSUPPORTED_FAMILIES[family]}. "
+            f"({e})"
+        ) from None
+
+
+def _parse(raw: dict, family: str | None) -> ModelConfig:
     notes: list[str] = []
     cfg = dimension_source(raw)
     if cfg is not raw:
         notes.append("model dimensions read from nested text_config (text model only)")
-    family = cfg.get("model_type") or raw.get("model_type")
-    family = family if isinstance(family, str) else None
     gpt2 = family == "gpt2"  # uses its own key names
 
     L = _positive_int(cfg, "n_layer" if gpt2 else "num_hidden_layers")

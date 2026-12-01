@@ -1,3 +1,4 @@
+import dataclasses
 import io
 import json
 import sys
@@ -10,10 +11,12 @@ from roofline.config import parse_config
 from roofline.env import detect_hardware
 from roofline.memory import Component, Scenario, memory_scenarios
 from roofline.verdict import LIKELY, NO, TIGHT, judge
-from test_memory import QWEN_7B
+from test_memory import QWEN_7B as UNLABELLED_7B
 from test_params import LLAMA_70B
 
 RAW = {"model_type": "llama"}
+# Only checked model types get a verdict.
+QWEN_7B = dataclasses.replace(UNLABELLED_7B, family="qwen2")
 
 
 @pytest.fixture(autouse=True)
@@ -95,10 +98,10 @@ def test_several_gpus_are_judged_as_one():
     assert any("ONE GPU only, not all 8" in n for n in fit.notes)
 
 
-def test_unchecked_model_type_is_noted():
+def test_unchecked_model_type_gets_no_verdict():
     c = parse_config(LLAMA_70B)  # no model_type
     fit = judge(LLAMA_70B, c, (scenario(1),), hardware())
-    assert any("not been checked" in n for n in fit.notes)
+    assert fit.verdicts == () and "not been checked" in fit.notes[0]
 
 
 def run_cli(tmp_path, *flags):

@@ -56,6 +56,11 @@ def judge(
             "the model is already quantized, and these estimates do not describe "
             "its weights."
         )
+    if c.family not in CHECKED_FAMILIES:
+        return _no_verdict(
+            "this model type has not been checked against real weights, so roofline "
+            "does not rate its fit."
+        )
     if hardware.gpu_count is None:
         return _no_verdict("the GPU count is unknown. Try --gpus 1 --vram GB.")
     if hardware.gpu_count == 0:
@@ -93,8 +98,6 @@ def judge(
             f"Checks ONE GPU only, not all {hardware.gpu_count}. Splitting a model "
             "across GPUs is not assessed."
         )
-    if c.family not in CHECKED_FAMILIES:
-        notes.append("This model type has not been checked against real weights.")
     notes.append(
         "Estimates, not guarantees: the 80% cutoff for 'tight' is untested."
     )

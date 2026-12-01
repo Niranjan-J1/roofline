@@ -7,9 +7,15 @@ import textwrap
 from pathlib import Path
 
 from roofline import __version__
-from roofline.config import ModelConfig
+from roofline.config import CHECKED_FAMILIES, ModelConfig
 from roofline.env import SCOPE_NOTE, Hardware, Slurm
-from roofline.insights import UNAVAILABLE, Analysis, Item, safe_text
+from roofline.insights import (
+    UNAVAILABLE,
+    Analysis,
+    Item,
+    format_bytes,
+    safe_text,
+)
 from roofline.memory import ASSUMPTIONS, GB, Scenario
 from roofline.params import ParamCounts
 from roofline.verdict import LIKELY, NO, TIGHT, Fit
@@ -54,6 +60,18 @@ def _count(n: int) -> str:
     return f"{n / 1e9:.2f}B" if n >= 1e9 else f"{n / 1e6:.2f}M"
 
 
+def _shares(values: list[int], digits: int = 0) -> list[str]:
+    """Percentages rounded so that they add up to exactly 100."""
+    scale = 100 * 10**digits
+    total = sum(values)
+    units = [v * scale // total for v in values]
+    # Give the leftover units to the largest remainders.
+    order = sorted(range(len(values)), key=lambda i: -(values[i] * scale % total))
+    for i in order[: scale - sum(units)]:
+        units[i] += 1
+    return [f"{u / 10**digits:.{digits}f}" for u in units]
+
+
 def _notes(c: ModelConfig, counts: ParamCounts | None) -> list[str]:
     """Config notes; an unstated shared-weight setting shows both totals."""
     if not (c.tie_assumed and counts):
@@ -94,19 +112,21 @@ def render_short(
         ]
         if counts.position:
             parts.append(("positions", counts.position))
-        split = ", ".join(f"{name} {100 * n / total:.0f}%" for name, n in parts)
+        shares = _shares([n for _, n in parts])
+        split = ", ".join(f"{name} {p}%" for (name, _), p in zip(parts, shares))
+        unchecked = "" if c.family in CHECKED_FAMILIES else " NOT CHECKED"
         if c.K == c.N:
             attention = f"multi-head: {c.N} heads, head size {c.H}"
         else:
             name = "multi-query" if c.K == 1 else "grouped-query"
             attention = f"{name}: {c.N} query / {c.K} KV heads, head size {c.H}"
         storage = " | ".join(
-            f"{label} {total * size / 1e9:,.1f} GB"
+            f"{label} {format_bytes(total * size, 1)}"
             for label, size in (("bf16", 2), ("int8", 1), ("4-bit", 0.5))
         )
         width = f"expert FFW {c.moe.width:,}" if c.moe else f"FFW {c.F:,}"
         facts = [
-            ("Params", f"{_count(total)} ({split})"),
+            ("Params", f"{_count(total)}{unchecked} ({split})"),
             ("Shape", f"{c.L} layers, hidden {c.D:,}, {width}"),
             ("Attention", attention),
             context,
@@ -217,7 +237,8 @@ def render_analysis(
         notes = [n for n in notes if "text_config" in n or "tie_word" in n]
     lines += [_wrap(n, "  note: ", "        ") for n in notes]
     if counts is not None:
-        lines += ["", "Parameters"]
+        checked = c.family in CHECKED_FAMILIES
+        lines += ["", "Parameters" if checked else "Parameters (NOT CHECKED)"]
         rows = [
             ("FFW", counts.ffw),
             ("Attention", counts.attention),
@@ -225,10 +246,10 @@ def render_analysis(
         ]
         if counts.position:
             rows.append(("Positions", counts.position))
+        shares = [*_shares([n for _, n in rows], 1), "100.0"]
         rows.append(("Total", counts.total))
-        for label, n in rows:
-            share = 100 * n / counts.total
-            lines.append(f"  {label:<10} {n:>18,}  {n / 1e9:8.2f}e9  {share:5.1f}%")
+        for (label, n), share in zip(rows, shares):
+            lines.append(f"  {label:<10} {n:>18,}  {_count(n):>9}  {share:>5}%")
         lines += ["", *_labelled(a.parameter_details)]
     lines += ["", "For testing", *_checks(a.testing)]
     lines += ["", "For post-training", *_checks(a.post_training)]
